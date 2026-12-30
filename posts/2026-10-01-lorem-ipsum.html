@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> Git-based packaging workflow - r!gbzot</title>
+</head>
+<style>
+  pre {
+    background-color: #E2E2E3;
+    padding: 1rem;
+    border-radius: 6px;
+    overflow-x: auto; /* Adds a horizontal scrollbar for long lines */
+  }
+  pre code {
+    font-family: monospace;
+  }
+</style>
+<body>
+
+<p>
+<a href="../index.html">gbzot blog</a> |
+<a href="../about.html">About</a>
+</p>
+
+<hr>
+
+<h1>A walkthrough of Git-based Packaging workflow for OpenSUSE: Integrating Source with Open Build Service effectively</h1>
+
+<p><i>Posted on Wednesday, October 1, 2026.</i></p>
+<p><i>Note: This article has been written without the use of any LLMs or AI text generation tools.</i></p>
+
+<h2>Introduction</h2>
+<p>In this article I hope to bring light to an important topic for package maintainers and that's the switch from the <a href="https://en.opensuse.org/openSUSE:Packaging_for_Leap">Open Build Service Workflow</a> to <a href="https://en.opensuse.org/openSUSE:Git_Packaging_Workflow">Git Packaging</a>. This year marks the 10th anniversary of the public release of OBS, so it is only natural to have a discussion of some key takeaways from the present model and how the migration to a Git workflow aims to make maintainers' lives easier, as the industry heads towards an exciting new chapter for packaging, rooted in a grassroots open-source movement with OpenSUSE, Debian and Arch Linux taking the charge.</p>
+
+    <p>In Ludwig Nussel's Git Native Packaging <a href="https://www.youtube.com/watch?v=r5Xt8x4WzAw">talk</a> at SUSE Labs Conference 2023, he highlights the core benefits of the git workflow being the lack of patches and tarballs, which I could one day vent about the frustration of package patches at length in a different article. To add to his point, we have to remember the act of maintaining and updating packages for a linux distribution, remains true to the heart of open-source software development, which is the collaboration. The industry has long understood that software development workflows like <a href="https://nvie.com/posts/a-successful-git-branching-model/">gitflow</a> remains the standard for collaborative software development, so why should packages be any different? We have also seen this shift in other areas, such as infrastructure and operations, with the implementation of Infrastructure-as-Code tools and approaches, which has resulted in positive and significant impacts to the field.</p>
+
+    <p>As one can imagine, shifting from a established model that supports thousands of packages, comes with challenges and the migration is a gradual process, so in this article I will go over the current process for updating a package in the OpenSUSE:Factory repository, main repository of the Tumbleweed flavor which still uses OBS in parts of the process, and then updating the same package in <code>pool/{package_name}</code>, main repository of the Leap flavor which is already on the git-based workflow, hosted at the <a href="https://src.opensuse.org/">OpenSUSE Source</a>. To illustrate the examples clearly, I will use the <code>micro-editor</code> package, which I am the maintainer and is widely available for both Leap and Tumbleweed as well as all architectures (x86_64, aarch64, s390x and RISC-V), but be sure this can work with any package that has an OBS development project and is present at <a href="https://src.opensuse.org/pool">OpenSUSE Source Pool</a>.</p>
+
+    <h2>The relationship between OBS and OpenSUSE Source (Git)</h2>
+
+    <p>As of the time of writing this article, if you are a package maintainer and (most likely) want your package available on both Leap and Tumbleweed, you will need to work with both OBS and Git-based packaging, as Leap has already moved to a Git solution, but Tumbleweed still relies on the <code>OpenSUSE:Factory</code> repository.</p>
+
+    <p>In summary, we will want to sync our OBS Development Project to track our project fork on Source, we can do this by checking the OBS package Metadata section for the <code>&lt;scmsync&gt;</code> tag, as shown by the Metadata content of the <code>micro-editor</code> package:</p>
+
+    <pre><code class="language-xml">&lt;package name="micro-editor" project="devel:languages:go"&gt;
+  &lt;title/&gt;
+  &lt;description/&gt;
+  &lt;scmsync&gt;https://src.opensuse.org/gbazzotti/micro-editor.git#main&lt;/scmsync&gt;
+  &lt;person userid="gbazzotti" role="maintainer"/&gt;
+&lt;/package&gt;</code></pre>
+
+    <p>This allows the OBS Development Project to be automatically updated from the changes applied to the specified branch of the Source fork, in this case the <code>main</code> branch was used to avoid conflict with the <code>factory</code> and <code>leap-x.x</code> branches, since they are used to open Pull Requests against <code>pool/{package_name}</code>.</p>
+
+    <p>For the sake of simplicity and not getting two different services mixed up, when I write <code>factory</code> I am referencing the branch of both the <code>pool/{package_name}</code> and <code>{user}/{package_name}</code> repositories available at the OpenSUSE Source (<a href="https://src.opensuse.org/">https://src.opensuse.org/</a>), while when I write <code>OpenSUSE:Factory</code> I am referencing the OBS (<a href="https://build.opensuse.org/">https://build.opensuse.org/</a>) repository that requires a OSC pull from the development project.</p>
+
+    <p>Although the Open Build Service is not strictly a git repository, the workflow can be illustrated by the following example:</p>
+
+    <p><img src="images/sync-OBS-from-fork.png" alt="Syncing OBS from Fork"></p>
+
+    <h2>Contributing to pool packages</h2>
+
+    <p>To start this walkthrough let's assume you have met the following requirements:</p>
+
+    <ul>
+      <li>
+        You are the maintainer of your package's Development Project on OBS
+        <ul>
+          <li>Example: the <code>micro-editor</code> package is developed within the <code>devel:languages:go</code> space. It can be verified by accessing the following link: <a href="https://build.opensuse.org/package/show/devel:languages:go/micro-editor">https://build.opensuse.org/package/show/devel:languages:go/micro-editor</a></li>
+        </ul>
+      </li>
+      <li>
+        Your package can be found at the pool source
+        <ul>
+          <li>For the example above: <a href="https://src.opensuse.org/pool/micro-editor">https://src.opensuse.org/pool/micro-editor</a></li>
+        </ul>
+      </li>
+    </ul>
+
+    <p>Having met those requirements, we will want to start by creating your fork of the <code>pool/{package_name}</code> repository to work as a devel version, which we will then use to open PRs against the first. Important to note, ideally this would be under a development project within the OpenSUSE Source, this would make it easier to run ppipelines to check build status before committing to <code>pool</code>. However as of time of writing, only a few projects have been created with this purpose and we are still in the process of migrating, one good example to take a look is the <a href="https://src.opensuse.org/nodejs">Node.js development project</a>.</p>
+
+    <h2>Developing within the project fork</h2>
+
+    <p>After having created our fork, let's clone it in our local machine, access it and check general commands</p>
+
+    <pre><code class="language-sh">git clone gitea@src.opensuse.org:$YOURFORK/$PACKAGE_NAME.git
+cd $PACKAGE_NAME
+cat _service			# Check the git operations 
+osc service mr			# Perform a manual run of services in _service</code></pre>
+
+    <p>Important: now if we make any changes and stage all changes, we would also be checking out the subdirectory, which would break the package, so please only <code>git add</code> specific files that were changed, those will typically be <code>{package_name}.tar.gz</code>, <code>{package_name}.spec</code> and <code>{package_name}.changes</code>.</p>
+
+    <p>Now after we make changes to the package, let's commit these changes in the <code>main</code> branch of our fork, for example</p>
+
+    <pre><code class="language-sh">bazgab@localhost ~/packaging/micro-editor (main)$ git push
+Locking support detected on remote "origin". Consider enabling it with:
+  $ git config lfs.https://src.opensuse.org/gbazzotti/micro-editor.git/info/lfs.locksverify true
+Enumerating objects: 5, done.
+Counting objects: 100% (5/5), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (3/3), done.
+Writing objects: 100% (3/3), 369 bytes | 369.00 KiB/s, done.
+Total 3 (delta 2), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: 
+remote: Create a new pull request for 'main':
+remote:   https://src.opensuse.org/gbazzotti/micro-editor/pulls/new/main
+remote: 
+remote: . Processing 1 references
+remote: Processed 1 references in total
+To src.opensuse.org:gbazzotti/micro-editor.git
+   493acf5..43bdedb  main -&gt; main</code></pre>
+
+    <p>Since proper CI pipelines are not established yet in the development project, we can locally run the <code>osc build</code> command to test our changes and see if the package builds without errors. After we check that it builds successfully, and the changes are present in the the <code>main</code> branch of our fork, we can open a PR to sync the remaining branches (as of now: <code>factory</code>, <code>leap-16.0</code> and <code>leap-16.1</code>) to our <code>main</code> branch <strong>within</strong> our fork, using the <code>fast-forward only</code> merging method. This can be through the OpenSUSE Source WebUI, or by using the gitea CLI (make sure to properly define these environment variables in your <code>~/.bashrc</code> or <code>~/.profile</code>)</p>
+
+    <pre><code class="language-sh">tea login add --name $SRC_USER --url %GITEA_SERVER_URL --token $GITEA_SERVER_TOKEN
+tea pr create --repo $SRC_USER/$PACKAGE_NAME --title "PR Title" --base factory --head main</code></pre>
+
+    <h2>From the project fork to pool</h2>
+
+    <p>Now that our branches within the fork are in sync with the <code>main</code> development branch, we can open a PR against <code>pool/{package_name}</code> so it can go through the review process and be updated in <code>pool</code>. Following the same workflow, we sync our fork's <code>{branch_name}</code> to pool's <code>{branch_name}</code>. The full process is demonstrated below</p>
+
+    <p><img src="images/contributing-to-pool.png" alt="Contributing to pool"></p>
+
+    <h3>Applying changes to Tumbleweed</h3>
+
+    <p>As previsouly commented, Tumbleweed still relies on OBS, while Leap is already on the git workflow. So to get our package on Tumbleweed we will use the <a href="https://github.com/openSUSE/osc">OSC tool</a> to open a submit request from our development project to <code>OpenSUSE:Factory</code></p>
+
+    <pre><code class="language-sh">bazgab@localhost ~/packaging/micro-editor (main)$ osc submitreq devel:languages:go micro-editor openSUSE:Factory
+bazgab@localhost ~/packaging/micro-editor (main)$ created request id 1325990</code></pre>
+
+    <p>Once accepted in <code>OpenSUSE:Factory</code> the <code>factory</code> branch of <a href="https://src.opensuse.org/pool/micro-editor">https://src.opensuse.org/pool/micro-editor</a> will be updated by a sync script. Another important note: right now, you cannot directly submit <code>pool/{package_name}#factory</code> to <code>pool/{package_name}#leap-16.1</code> for example, so you have to submit from your fork (<code>{user}/{package_name}</code>) directly into <code>pool/{package_name}#leap-16.1</code>.</p>
+
+    <h2>Conclusion</h2>
+
+    <p>With that, your newly updated package will be sent for review on <code>pool/{package_name}</code> and OBS, and after approval it should be available both on Leap and Tumbleweed. As we move forward, the workflow will be adapted to be fully on git for Tumbleweed, with proper CI pipelines being configured to get build results directly from the development project on OpenSUSE Source, significantly improving the packaging experience. If this article was helpful and you have any questions, please do not hesitate to contact me at <a href="mailto:gabriel.bazzotti@suse.com">gabriel.bazzotti@suse.com</a> or through the links in the <a href="https://bazgab.github.io/about">About</a> page.</p>
+</body>
+</html>
