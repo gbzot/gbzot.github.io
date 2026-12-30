@@ -1,0 +1,46 @@
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light ;
+}
+
+body {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1rem;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+pre {
+  background-color: light-dark(#E2E2E3, #2B2B2E);
+  padding: 1rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+}
+
+pre code {
+  font-family: monospace;
+  overflow-wrap: normal;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  line-height: 1.2;
+}
+
+.center {
+  text-align: center;
+}
+
+nav a {
+  display: inline-block;
+  padding: 0.5rem;
+}

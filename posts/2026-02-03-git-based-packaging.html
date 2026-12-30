@@ -3,31 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../style.css">
 <title> Git-based packaging workflow - r!gbzot</title>
 </head>
-<style>
-  pre {
-    background-color: #E2E2E3;
-    padding: 1rem;
-    border-radius: 6px;
-    overflow-x: auto; /* Adds a horizontal scrollbar for long lines */
-  }
-  pre code {
-    font-family: monospace;
-  }
-</style>
 <body>
 
-<p>
+<nav>
 <a href="../index.html">r!gbzot</a> |
 <a href="../about.html">About</a>
-</p>
+</nav>
 
 <hr>
-
 <h1>A walkthrough of Git-based Packaging workflow for OpenSUSE: Integrating Source with Open Build Service effectively</h1>
 
-<p><i>Posted on Wednesday, October 1, 2026.</i></p>
+<p><i>Posted on Tuesday, February 3, 2026.</i></p>
 <p><i>Note: This article has been written without the use of any LLMs or AI text generation tools.</i></p>
 
 <h2>Introduction</h2>
@@ -56,7 +45,7 @@
 
     <p>Although the Open Build Service is not strictly a git repository, the workflow can be illustrated by the following example:</p>
 
-    <p><img src="https://github.com/gbzot/gbzot.github.io/blob/main/images/sync-OBS-from-fork.png?raw=true alt="Syncing OBS from Fork"></p>
+    <p><img src="../images/sync-OBS-from-fork.png" alt="Syncing OBS from Fork"></p>
 
     <h2>Contributing to pool packages</h2>
 
@@ -119,7 +108,7 @@ tea pr create --repo $SRC_USER/$PACKAGE_NAME --title "PR Title" --base factory -
 
     <p>Now that our branches within the fork are in sync with the <code>main</code> development branch, we can open a PR against <code>pool/{package_name}</code> so it can go through the review process and be updated in <code>pool</code>. Following the same workflow, we sync our fork's <code>{branch_name}</code> to pool's <code>{branch_name}</code>. The full process is demonstrated below</p>
 
-    <p><img src="https://github.com/gbzot/gbzot.github.io/blob/main/images/contributing-to-pool.png?raw=true" alt="Contributing to pool"></p>
+    <p><img src="../images/contributing-to-pool.png" alt="Contributing to pool"></p>
 
     <h3>Applying changes to Tumbleweed</h3>
 
@@ -132,6 +121,6 @@ bazgab@localhost ~/packaging/micro-editor (main)$ created request id 1325990</co
 
     <h2>Conclusion</h2>
 
-    <p>With that, your newly updated package will be sent for review on <code>pool/{package_name}</code> and OBS, and after approval it should be available both on Leap and Tumbleweed. As we move forward, the workflow will be adapted to be fully on git for Tumbleweed, with proper CI pipelines being configured to get build results directly from the development project on OpenSUSE Source, significantly improving the packaging experience. If this article was helpful and you have any questions, please do not hesitate to contact me at <a href="mailto:gabriel.bazzotti@suse.com">gabriel.bazzotti@suse.com</a> or through the links in the <a href="https://bazgab.github.io/about">About</a> page.</p>
+    <p>With that, your newly updated package will be sent for review on <code>pool/{package_name}</code> and OBS, and after approval it should be available both on Leap and Tumbleweed. As we move forward, the workflow will be adapted to be fully on git for Tumbleweed, with proper CI pipelines being configured to get build results directly from the development project on OpenSUSE Source, significantly improving the packaging experience. If this article was helpful and you have any questions, please do not hesitate to contact me at <a href="mailto:gabriel.bazzotti@suse.com">gabriel.bazzotti@suse.com</a> or through the links in the <a href="../about.html">About</a> page.</p>
 </body>
 </html>
